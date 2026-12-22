@@ -175,7 +175,7 @@ class Hole:
         self.pos: list[int] = [init_x, init_y]
         self.surface: pg.Surface = pg.Surface((TILE_SIZE, TILE_SIZE))
         self.surface.set_colorkey((0, 0, 0))
-        pg.draw.ellipse(self.surface, (30, 30, 30), (3, 10, TILE_SIZE - 6, TILE_SIZE - 15))
+        pg.draw.ellipse(self.surface, (30, 30, 30), (TILE_SIZE // 10, TILE_SIZE * 2 // 5, TILE_SIZE * 4 // 5, TILE_SIZE // 2))
         self.count: int = 10  # 必要なSPACE回数
 
     def draw(self, screen: pg.Surface) -> None:
