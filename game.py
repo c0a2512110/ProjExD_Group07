@@ -165,14 +165,24 @@ class Player:
 
 
 class Hole:
-    """落とし穴を生成するクラス"""
-    def __init__(self, init_x: int, init_y: int):
-        self.pos = [init_x, init_y]
-        self.surface = pg.Surface((TILE_SIZE, TILE_SIZE))
-        self.surface.set_colorkey((0,0,0))
-        pg.draw.ellipse(self.surface, (30,30,30), (3,10,TILE_SIZE-6,TILE_SIZE-15))
+    """落とし穴を生成・管理するクラス"""
+    def __init__(self, init_x: int, init_y: int) -> None:
+        """
+        落とし穴を初期化する
+        引数1 init_x：落とし穴のX座標(マス目)
+        引数2 init_y：落とし穴のY座標(マス目)
+        """
+        self.pos: list[int] = [init_x, init_y]
+        self.surface: pg.Surface = pg.Surface((TILE_SIZE, TILE_SIZE))
+        self.surface.set_colorkey((0, 0, 0))
+        pg.draw.ellipse(self.surface, (30, 30, 30), (3, 10, TILE_SIZE - 6, TILE_SIZE - 15))
+        self.count: int = 10  # 必要なSPACE回数
 
     def draw(self, screen: pg.Surface) -> None:
+        """
+        落とし穴を画面に描画する
+        引数1 screen：描画先の画面 Surface
+        """
         screen.blit(self.surface, (self.pos[0] * TILE_SIZE, self.pos[1] * TILE_SIZE))
 
 
@@ -184,7 +194,7 @@ class EscapeGame:
         if default_grid is None:
             default_grid = [
                 ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
-                ["#", "S", "0", "0", "#", "0", "H", "0", "0", "0", "0", "0", "0", "G", "#"],
+                ["#", "S", "H", "0", "#", "0", "H", "0", "0", "0", "0", "0", "0", "G", "#"],
                 ["#", "#", "#", "0", "#", "0", "#", "#", "#", "#", "#", "0", "#", "#", "#"],
                 ["#", "0", "0", "0", "0", "0", "#", "0", "H", "0", "#", "0", "0", "0", "#"],
                 ["#", "0", "#", "#", "#", "#", "#", "0", "#", "0", "#", "#", "#", "0", "#"],
@@ -199,6 +209,7 @@ class EscapeGame:
         self.sub_font = pg.font.Font(None, 36)
         self.state = "TITLE"
         self.clock = pg.time.Clock()
+        self.cnt = 0
         
         # 画面解像度を現在のマップサイズに合わせる
         self.update_screen_size()
@@ -223,6 +234,7 @@ class EscapeGame:
         """
         if new_grid is not None:
             self.change_map(new_grid)
+        self.cnt = 0
             
         # スタート位置 (S) を探してプレイヤーを配置
         grid = self.game_map.get_map()
@@ -270,6 +282,14 @@ class EscapeGame:
                     self.start_game()
 
             elif self.state == "PLAYING":
+                pos: list[int] = self.player.get_pos()
+                for hole in self.holes:
+                    if pos == hole.pos:  # 今いるマスが"H"なら、移動せずSPACEだけ受け付ける
+                        if event.key == pg.K_SPACE:
+                            hole.count -= 1
+                            if hole.count <= 0:
+                                self.holes.remove(hole)
+                        return
                 dx, dy = 0, 0
                 if event.key in (pg.K_UP, pg.K_w):
                     dy = -1
@@ -302,12 +322,26 @@ class EscapeGame:
             sub = self.sub_font.render("Press SPACE to Start", True, (200, 200, 200))
             self.screen.blit(txt, (width // 2 - 200, height // 2 - 50))
             self.screen.blit(sub, (width // 2 - 135, height // 2 + 30))
+            self.cnt = 0
 
         elif self.state == "PLAYING":
             self.game_map.draw(self.screen)
             for hole in self.holes:
                 hole.draw(self.screen)
             self.player.draw(self.screen)
+            # 穴にハマっている間だけ画面を薄暗くして、残り回数を表示する
+            pos: list[int] = self.player.get_pos()
+            for hole in self.holes:
+                if pos == hole.pos:
+                    dark: pg.Surface = pg.Surface((width, height))
+                    dark.fill((0, 0, 0))
+                    dark.set_alpha(200)
+                    self.screen.blit(dark, (0, 0))
+                    txt = self.sub_font.render(f"Press SPACE! : {hole.count}", True, (255, 255, 255))
+                    holecount_rect = txt.get_rect(center=(width / 2, height / 2))
+                    self.screen.blit(txt, holecount_rect)
+                    break
+            self.cnt += 1
 
         elif self.state == "GAMEOVER":
             txt = self.font.render("GAME OVER", True, (255, 50, 50))
