@@ -22,7 +22,7 @@ class Map:
         self.register_tile_code("0", {"name": "なし", "passable": True, "color": (230, 230, 230)})
         self.register_tile_code("S", {"name": "スタート", "passable": True, "color": (100, 220, 100)})
         self.register_tile_code("G", {"name": "ゴール", "passable": True, "color": (255, 215, 0)})
-        self.register_tile_code("H", {"name": "落とし穴", "passable":True, "color":(230, 230, 230)})
+        self.register_tile_code("5H", {"name": "落とし穴", "passable":True, "color":(230, 230, 230)})
 
         # 地図データの設定
         self.set_grid(grid)
@@ -175,7 +175,7 @@ class Hole:
         self.pos: list[int] = [init_x, init_y]
         self.surface: pg.Surface = pg.Surface((TILE_SIZE, TILE_SIZE))
         self.surface.set_colorkey((0, 0, 0))
-        pg.draw.ellipse(self.surface, (30, 30, 30), (TILE_SIZE // 10, TILE_SIZE * 2 // 5, TILE_SIZE * 4 // 5, TILE_SIZE // 2))
+        pg.draw.ellipse(self.surface, (30, 30, 30), (TILE_SIZE // 10, TILE_SIZE * 2 // 5, TILE_SIZE * 4 // 5, TILE_SIZE // 2))  # ellipse:楕円
         self.count: int = 10  # 必要なSPACE回数
 
     def draw(self, screen: pg.Surface) -> None:
@@ -194,9 +194,9 @@ class EscapeGame:
         if default_grid is None:
             default_grid = [
                 ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
-                ["#", "S", "H", "0", "#", "0", "H", "0", "0", "0", "0", "0", "0", "G", "#"],
+                ["#", "S", "5H", "0", "#", "0", "5H", "0", "0", "0", "0", "0", "0", "G", "#"],
                 ["#", "#", "#", "0", "#", "0", "#", "#", "#", "#", "#", "0", "#", "#", "#"],
-                ["#", "0", "0", "0", "0", "0", "#", "0", "H", "0", "#", "0", "0", "0", "#"],
+                ["#", "0", "0", "0", "0", "0", "#", "0", "5H", "0", "#", "0", "0", "0", "#"],
                 ["#", "0", "#", "#", "#", "#", "#", "0", "#", "0", "#", "#", "#", "0", "#"],
                 ["#", "0", "0", "0", "0", "0", "0", "0", "#", "0", "0", "0", "0", "0", "#"],
                 ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
@@ -244,8 +244,8 @@ class EscapeGame:
                 if code == "S":
                     self.player.set_pos(x, y)
                     start_found = True
-                elif code == "H":
-                    self.holes.append(Hole(x, y))
+                elif code == "5H":
+                    self.holes.append(Hole(x, y))  # 落とし穴の座標を登録
         
         if not start_found:
             self.player.set_pos(1, 1)
@@ -284,11 +284,11 @@ class EscapeGame:
             elif self.state == "PLAYING":
                 pos: list[int] = self.player.get_pos()
                 for hole in self.holes:
-                    if pos == hole.pos:  # 今いるマスが"H"なら、移動せずSPACEだけ受け付ける
+                    if pos == hole.pos:  # 今いるマスが"5H"なら、移動せずSPACEだけ受け付ける
                         if event.key == pg.K_SPACE:
                             hole.count -= 1
                             if hole.count <= 0:
-                                self.holes.remove(hole)
+                                self.holes.remove(hole)  # 脱出時に落とし穴を消す
                         return
                 dx, dy = 0, 0
                 if event.key in (pg.K_UP, pg.K_w):
