@@ -22,6 +22,7 @@ class Map:
         self.register_tile_code("0", {"name": "なし", "passable": True, "color": (230, 230, 230)})
         self.register_tile_code("S", {"name": "スタート", "passable": True, "color": (100, 220, 100)})
         self.register_tile_code("G", {"name": "ゴール", "passable": True, "color": (255, 215, 0)})
+        self.register_tile_code("H", {"name": "落とし穴", "passable":True, "color":(230, 230, 230)})
 
         # 地図データの設定
         self.set_grid(grid)
@@ -163,6 +164,18 @@ class Player:
             pg.draw.circle(screen, (230, 50, 50), (center_x, center_y), TILE_SIZE // 3)
 
 
+class Hole:
+    """落とし穴を生成するクラス"""
+    def __init__(self, init_x: int, init_y: int):
+        self.pos = [init_x, init_y]
+        self.surface = pg.Surface((TILE_SIZE, TILE_SIZE))
+        self.surface.set_colorkey((0,0,0))
+        pg.draw.ellipse(self.surface, (30,30,30), (3,10,TILE_SIZE-6,TILE_SIZE-15))
+
+    def draw(self, screen: pg.Surface) -> None:
+        screen.blit(self.surface, (self.pos[0] * TILE_SIZE, self.pos[1] * TILE_SIZE))
+
+
 class EscapeGame:
     """ゲーム全体の管理および柔軟なマップ切り替え・リセットを統括するクラス"""
     def __init__(self, default_grid: list[list[str]] | None = None):
@@ -171,21 +184,21 @@ class EscapeGame:
         if default_grid is None:
             default_grid = [
                 ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
-                ["#", "S", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "G", "#"],
-                ["#", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "#"],
-                ["#", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "#"],
-                ["#", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "#"],
-                ["#", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "#"],
+                ["#", "S", "0", "0", "#", "0", "H", "0", "0", "0", "0", "0", "0", "G", "#"],
+                ["#", "#", "#", "0", "#", "0", "#", "#", "#", "#", "#", "0", "#", "#", "#"],
+                ["#", "0", "0", "0", "0", "0", "#", "0", "H", "0", "#", "0", "0", "0", "#"],
+                ["#", "0", "#", "#", "#", "#", "#", "0", "#", "0", "#", "#", "#", "0", "#"],
+                ["#", "0", "0", "0", "0", "0", "0", "0", "#", "0", "0", "0", "0", "0", "#"],
                 ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
             ]
         
         self.game_map = Map(default_grid)
+        self.holes: list[Hole] = []
         self.player = Player()
         self.font = pg.font.Font(None, 60)
         self.sub_font = pg.font.Font(None, 36)
         self.state = "TITLE"
         self.clock = pg.time.Clock()
-        self.cnt = 0
         
         # 画面解像度を現在のマップサイズに合わせる
         self.update_screen_size()
@@ -210,7 +223,6 @@ class EscapeGame:
         """
         if new_grid is not None:
             self.change_map(new_grid)
-        self.cnt = 0
             
         # スタート位置 (S) を探してプレイヤーを配置
         grid = self.game_map.get_map()
@@ -220,9 +232,8 @@ class EscapeGame:
                 if code == "S":
                     self.player.set_pos(x, y)
                     start_found = True
-                    break
-            if start_found:
-                break
+                elif code == "H":
+                    self.holes.append(Hole(x, y))
         
         if not start_found:
             self.player.set_pos(1, 1)
@@ -291,11 +302,11 @@ class EscapeGame:
             sub = self.sub_font.render("Press SPACE to Start", True, (200, 200, 200))
             self.screen.blit(txt, (width // 2 - 200, height // 2 - 50))
             self.screen.blit(sub, (width // 2 - 135, height // 2 + 30))
-            self.cnt = 0
 
         elif self.state == "PLAYING":
-            self.cnt += 1
             self.game_map.draw(self.screen)
+            for hole in self.holes:
+                hole.draw(self.screen)
             self.player.draw(self.screen)
 
         elif self.state == "GAMEOVER":
